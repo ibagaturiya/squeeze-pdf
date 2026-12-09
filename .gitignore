@@ -1,0 +1,4 @@
+# Ghostscript and build output: too big for the repo, the zip goes out as a Release download
+vendor/
+dist/
+share/
