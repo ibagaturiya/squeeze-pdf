@@ -1,26 +1,26 @@
-# PDF verkleinern
+# Squeeze
 
-![So geht's](docs/demo.gif)
+![How it works](docs/demo.gif)
 
-Macht grosse PDFs klein, z. B. 150 MB → 4 MB. Linien und Text bleiben unverändert scharf, nur Bilder werden verkleinert. Für Windows 10 und 11.
+Squeezes big PDFs small, e.g. 150 MB → 4 MB. Lines and text stay perfectly sharp; only images get smaller. For Windows 10 and 11.
 
-## Installieren
+## Install
 
-1. **[Zip herunterladen](../../releases/latest)** und entpacken.
-2. «PDF verkleinern.exe» einmal doppelklicken. Danach ist das Symbol auf dem Desktop.
+1. **[Download the zip](../../releases/latest)** and unzip it.
+2. Double-click `Squeeze.exe` once. The Squeeze icon is now on your desktop.
 
-Falls Windows warnt: «Weitere Informationen» → «Trotzdem ausführen».
+If Windows warns you: "More info" → "Run anyway".
 
-## Benutzen
+## Use
 
-PDFs oder ganze Ordner auf das Desktop-Symbol ziehen (oder kopieren und auf das Symbol klicken), Grösse eingeben (5 MB vorgeschlagen), Enter.
-Jede Datei bekommt ihre eigene `Name_klein.pdf` neben dem Original. Das Original bleibt unverändert.
+Drag PDFs or whole folders onto the desktop icon (or copy them and click the icon), type the size you want (5 MB suggested), press Enter.
+Every file gets its own `name_small.pdf` next to the original. The original is never touched.
 
-## Bauen
+## Build
 
-`build.ps1` baut alles mit dem C#-Compiler, der in Windows schon dabei ist. Dafür braucht es in `vendor\gs\` die Dateien `gswin64c.exe`, `gsdll64.dll` und `COPYING` aus [Ghostscript 10.08 (64 bit)](https://github.com/ArtifexSoftware/ghostpdl-downloads/releases).
+`build.ps1` builds everything with the C# compiler that already comes with Windows. It needs `gswin64c.exe`, `gsdll64.dll` and `COPYING` from [Ghostscript 10.08 (64 bit)](https://github.com/ArtifexSoftware/ghostpdl-downloads/releases) in `vendor\gs\`.
 
-## Lizenz
+## License
 
 Code © Ivan Bagaturiya.
-Der Download enthält [GPL Ghostscript](https://www.ghostscript.com) von Artifex Software, unverändert, unter der GNU AGPL v3 (Lizenz liegt im Zip bei, Quellcode: [ghostpdl](https://github.com/ArtifexSoftware/ghostpdl)).
+The download includes [GPL Ghostscript](https://www.ghostscript.com) by Artifex Software, unmodified, under the GNU AGPL v3 (license included in the zip, source code: [ghostpdl](https://github.com/ArtifexSoftware/ghostpdl)).

@@ -1,10 +1,10 @@
-"""Staged demo GIF: drag 2 PDFs onto the 'PDF verkleinern' icon, then real app screenshots, then the results."""
+"""Staged demo GIF: drag 2 PDFs onto the 'Squeeze' icon, then real app screenshots, then the results."""
 import glob, os, sys
 from PIL import Image, ImageDraw, ImageFont
 
-HERE = os.path.dirname(os.path.abspath(__file__))
 ICON = sys.argv[1]            # app icon (.ico)
 OUT = sys.argv[2]
+FRAMES = sys.argv[3]       # folder with size.png and prog*.png (real app screenshots)
 W, H = 640, 400
 FONT = ImageFont.truetype(r"C:\Windows\Fonts\segoeui.ttf", 12)
 FONT_B = ImageFont.truetype(r"C:\Windows\Fonts\seguisb.ttf", 15)
@@ -12,9 +12,21 @@ FONT_B = ImageFont.truetype(r"C:\Windows\Fonts\seguisb.ttf", 15)
 app = Image.open(ICON)
 app.size = (256, 256)
 app = app.convert("RGBA").resize((56, 56), Image.LANCZOS)
-size_win = Image.open(os.path.join(HERE, "frames", "size.png")).convert("RGB")
-prog = sorted(glob.glob(os.path.join(HERE, "frames", "prog*.png")))
-prog = [Image.open(p).convert("RGB") for p in prog[:: max(1, len(prog) // 14)]]
+def window_shot(path):
+    """A screenshot without the 2-3 px invisible border (it shows whatever is behind the window)."""
+    im = Image.open(path).convert("RGB")
+    return im.crop((3, 0, im.width - 3, im.height - 3))
+
+def opaque(im):
+    """False while the window is still fading in (half see-through: the screen behind would show)."""
+    pts = [(20, im.height // 2), (im.width - 20, im.height // 2), (im.width // 2, im.height - 20)]
+    return all(min(im.getpixel(p)) > 200 for p in pts)
+
+size_win = window_shot(os.path.join(FRAMES, "size.png"))
+prog = [window_shot(p) for p in sorted(glob.glob(os.path.join(FRAMES, "prog*.png")))]
+prog = [p for p in prog if opaque(p)]
+prog = prog[:: max(1, len(prog) // 14)]
+assert opaque(size_win) and prog, "window screenshots not clean"
 
 def background():
     im = Image.new("RGB", (W, H))
@@ -55,13 +67,13 @@ def scene(cur=None, drag=None, sel=False, hover=False, results=False, win=None, 
         for pos, name in ((A_POS, "Plan A.pdf"), (B_POS, "Plan B.pdf")):
             im.paste(p := pdf_icon(name), pos, p)
     if results:
-        for pos, name in (((150, 60), "Plan A_klein.pdf"), ((150, 170), "Plan B_klein.pdf")):
+        for pos, name in (((150, 60), "Plan A_small.pdf"), ((150, 170), "Plan B_small.pdf")):
             im.paste(p := pdf_icon(name, "4 MB", green=True), pos, p)
     if hover:
         d.rounded_rectangle([APP_POS[0] - 22, APP_POS[1] - 10, APP_POS[0] + 78, APP_POS[1] + 92], 6,
                             fill=(190, 210, 240), outline=(90, 140, 220))
     im.paste(app, APP_POS, app)
-    d.text((APP_POS[0] + 28, APP_POS[1] + 72), "PDF verkleinern", font=FONT, fill=(20, 20, 20), anchor="mm")
+    d.text((APP_POS[0] + 28, APP_POS[1] + 72), "Squeeze", font=FONT, fill=(20, 20, 20), anchor="mm")
     if drag:  # ghost icons following the cursor
         gx, gy = drag
         for i, name in enumerate(("Plan A.pdf", "Plan B.pdf")):
@@ -78,7 +90,7 @@ def scene(cur=None, drag=None, sel=False, hover=False, results=False, win=None, 
         im.paste(w, (x, y))
     if key:
         d.rounded_rectangle([W // 2 - 42, H - 34, W // 2 + 42, H - 8], 6, fill="white", outline=(120, 120, 120))
-        d.text((W // 2, H - 21), "Enter ⏎", font=FONT_B, fill=(30, 30, 30), anchor="mm")
+        d.text((W // 2, H - 21), "Enter", font=FONT_B, fill=(30, 30, 30), anchor="mm")
     if cur:
         cursor(im, *cur)
     return im

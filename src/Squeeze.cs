@@ -1,7 +1,7 @@
-// PDF verkleinern: copy PDFs or folders (Ctrl+C) and click the desktop icon, or drop them on it.
-// Confirm the size (5 MB prefilled) with Enter; each PDF gets its own "<name>_klein.pdf" next to the original.
+// Squeeze: copy PDFs or folders (Ctrl+C) and click the desktop icon, or drop them on it.
+// Confirm the size (5 MB prefilled) with Enter; each PDF gets its own "<name>_small.pdf" next to the original.
 // Ships as a folder: this exe + Ghostscript (gswin64c.exe, gsdll64.dll). First double-click copies them to
-// %LOCALAPPDATA%\PdfVerkleinern and puts the icon on the desktop. (Not embedded: Defender flags self-unpacking exes.)
+// %LOCALAPPDATA%\Squeeze and puts the icon on the desktop. (Not embedded: Defender flags self-unpacking exes.)
 
 using System;
 using System.Collections.Generic;
@@ -15,16 +15,16 @@ using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyVersion(App.Version + ".0.0")]
 [assembly: System.Reflection.AssemblyFileVersion(App.Version + ".0.0")]
-[assembly: System.Reflection.AssemblyProduct("PDF verkleinern")]
+[assembly: System.Reflection.AssemblyProduct("Squeeze")]
 [assembly: System.Reflection.AssemblyCompany("Ivan Bagaturiya")]
 [assembly: System.Reflection.AssemblyCopyright("Ivan Bagaturiya")]
 
 static class App
 {
-    public const string Version = "1.3";   // bump for every build that goes out
-    const string Name = "PDF verkleinern";
-    static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PdfVerkleinern");
-    static readonly string Exe = Path.Combine(Dir, "PdfVerkleinern.exe");
+    public const string Version = "1.4";   // bump for every build that goes out
+    const string Name = "Squeeze";
+    static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Squeeze");
+    static readonly string Exe = Path.Combine(Dir, "Squeeze.exe");
     static readonly string Gs = Path.Combine(Dir, "gswin64c.exe");
 
     // Image resolution per try, best first. Vector lines and text are never touched.
@@ -47,9 +47,9 @@ static class App
         var pdfs = new List<string>();
         foreach (var a in items)
             foreach (var p in Directory.Exists(a) ? Directory.GetFiles(a, "*.pdf", SearchOption.AllDirectories) : new[] { a })
-                if (p.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) && !p.EndsWith("_klein.pdf", StringComparison.OrdinalIgnoreCase))
+                if (p.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) && !p.EndsWith("_small.pdf", StringComparison.OrdinalIgnoreCase))
                     pdfs.Add(p);
-        if (pdfs.Count == 0) { MessageBox.Show("Zuerst ein PDF oder einen Ordner kopieren (Strg+C), dann hier klicken.", Name); return; }
+        if (pdfs.Count == 0) { MessageBox.Show("Copy a PDF or a folder first (Ctrl+C), then click here.", Name); return; }
 
         int mb = AskMb(pdfs);
         if (mb > 0) Run(pdfs.ToArray(), mb * 1024L * 1024);
@@ -60,14 +60,20 @@ static class App
         // The three files sit side by side in the unzipped folder; copy them to a fixed place.
         string from = Path.GetDirectoryName(self);
         if (!File.Exists(Path.Combine(from, "gswin64c.exe")))
-        { MessageBox.Show("Bitte zuerst das Zip entpacken (Rechtsklick → Alle extrahieren).", Name); return; }
+        { MessageBox.Show("Please unzip first (right-click → Extract All).", Name); return; }
         Directory.CreateDirectory(Dir);
         File.Copy(self, Exe, true);
         foreach (var f in new[] { "gswin64c.exe", "gsdll64.dll" })
             File.Copy(Path.Combine(from, f), Path.Combine(Dir, f), true);
 
-        Shortcut(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
-        MessageBox.Show("Fertig.\n\nPDFs oder Ordner kopieren (Strg+C), dann auf das Desktop-Symbol \"" + Name + "\" klicken.", Name);
+        string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        Shortcut(desktop);
+
+        // Up to v1.3 the app was called "PDF verkleinern": remove its icon and folder.
+        try { File.Delete(Path.Combine(desktop, "PDF verkleinern.lnk")); } catch { }
+        try { Directory.Delete(Path.Combine(Path.GetDirectoryName(Dir), "PdfVerkleinern"), true); } catch { }
+
+        MessageBox.Show("Done.\n\nDrag PDFs or folders onto the \"" + Name + "\" icon on your desktop.", Name);
     }
 
     static void Shortcut(string folder)
@@ -141,10 +147,10 @@ static class App
         var f = Window(380, 250);
 
         // File name, and below it the current size in grey.
-        f.Controls.Add(new Label { Text = Path.GetFileName(pdfs[0]) + (pdfs.Count > 1 ? "  + " + (pdfs.Count - 1) + " weitere" : ""),
+        f.Controls.Add(new Label { Text = Path.GetFileName(pdfs[0]) + (pdfs.Count > 1 ? "  + " + (pdfs.Count - 1) + " more" : ""),
                                    Font = new Font("Segoe UI Semibold", 13f), Location = new Point(30, 24),
                                    Size = new Size(320, 30), AutoEllipsis = true });
-        f.Controls.Add(new Label { Text = "jetzt " + Math.Round(total / 1048576.0, 1) + " MB", ForeColor = Color.Gray,
+        f.Controls.Add(new Label { Text = "now " + Math.Round(total / 1048576.0, 1) + " MB", ForeColor = Color.Gray,
                                    Font = new Font("Segoe UI", 11f), Location = new Point(30, 54), AutoSize = true });
 
         // Big number field on a light-grey strip:  [ 5 ] MB
@@ -158,7 +164,7 @@ static class App
                                        Location = new Point(178, 17), AutoSize = true });
         f.Controls.Add(strip);
 
-        var ok = Btn(f, "Verkleinern", 30, 176, 320, true);
+        var ok = Btn(f, "Squeeze", 30, 176, 320, true);
         ok.Click += (s, e) => { int v; if (int.TryParse(num.Text, out v) && v > 0) { chosen = v; f.Close(); } };
         EventHandler recolor = (s, e) =>
         {
@@ -187,7 +193,7 @@ static class App
         var fill = new Panel { Size = new Size(0, 8) };
         track.Controls.Add(fill);
         f.Controls.AddRange(new Control[] { title, info, pct, track });
-        var done = Btn(f, "Abbrechen", 30, 176, 320, false);
+        var done = Btn(f, "Cancel", 30, 176, 320, false);
         double shown = 0;
         // Starts at the size box's colour (red = heavy) and turns green as the work gets done.
         long all = 0;
@@ -204,7 +210,7 @@ static class App
             pct.Text = (int)(p * 100) + " %";
             fill.Width = (int)(320 * p);
             Paint(f, Tint(Math.Pow(startRatio, 1 - p)));   // ratio slides from start to 1 (green)
-            info.Text = (pdfs.Length > 1 ? "Datei " + (file + 1) + " / " + pdfs.Length + "   ·   " : "") + "Seite " + page + " / " + pages;
+            info.Text = (pdfs.Length > 1 ? "File " + (file + 1) + " / " + pdfs.Length + "   ·   " : "") + "Page " + page + " / " + pages;
         };
         Process gs = null;
         bool stop = false;
@@ -223,9 +229,9 @@ static class App
                 try {
                 ui(() => title.Text = name);
                 long orig = new FileInfo(src).Length;
-                if (orig <= target) { report += name + ": ist schon klein genug\n"; continue; }
+                if (orig <= target) { report += name + ": already small enough\n"; continue; }
 
-                string dst = Path.Combine(Path.GetDirectoryName(src), Path.GetFileNameWithoutExtension(src) + "_klein.pdf");
+                string dst = Path.Combine(Path.GetDirectoryName(src), Path.GetFileNameWithoutExtension(src) + "_small.pdf");
                 string tmp = dst + ".tmp";
                 long size = 0;
                 for (int i = 0, attempt = 0; i < Dpi.Length && !stop; i++, attempt++)
@@ -256,19 +262,19 @@ static class App
                 }
 
                 if (stop) { try { File.Delete(tmp); } catch { } return; }
-                if (size == 0 || size >= orig) { try { File.Delete(tmp); } catch { } report += name + ": ging nicht\n"; continue; }
+                if (size == 0 || size >= orig) { try { File.Delete(tmp); } catch { } report += name + ": could not be made smaller\n"; continue; }
                 File.Copy(tmp, dst, true);
                 File.Delete(tmp);
                 last = dst;
                 if (pdfs.Length == 1) Process.Start(dst);   // single file: open it right away
-                if (size > target) report += name + ": kleiner geht nicht (" + Math.Round(size / 1048576.0, 1) + " MB)\n";
+                if (size > target) report += name + ": this is as small as it gets (" + Math.Round(size / 1048576.0, 1) + " MB)\n";
                 } catch (Exception ex) { report += name + ": " + ex.Message + "\n"; }
             }
             if (last != null) Process.Start("explorer.exe", "/select,\"" + last + "\"");   // show where it was saved
             ui(() =>
             {
                 if (report == "") { f.Close(); return; }   // all good: no extra window
-                title.Text = "Hinweis";
+                title.Text = "Note";
                 info.Text = report.TrimEnd();
                 pct.Visible = track.Visible = false;
                 f.ClientSize = new Size(f.ClientSize.Width, Math.Max(f.ClientSize.Height, info.Bottom + 100));
